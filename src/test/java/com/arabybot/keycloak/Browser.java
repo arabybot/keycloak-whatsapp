@@ -35,8 +35,9 @@ final class Browser {
         return go(HttpRequest.newBuilder(URI.create(url)).GET());
     }
 
+    /** Keycloak's pages take the one-time session_code out of the address, so a real reload does not send it. */
     String reload() {
-        return open(address.toString());
+        return open(address.toString().replaceAll("session_code=[^&]*&?", ""));
     }
 
     /** Sends the form on the page with these names and values, in pairs. */

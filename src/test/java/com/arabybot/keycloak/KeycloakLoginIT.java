@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -75,7 +76,7 @@ class KeycloakLoginIT {
         shop.setRealm(REALM);
         shop.setEnabled(true);
         shop.setInternationalizationEnabled(true);
-        shop.setSupportedLocales(java.util.Set.of("en", "ar", "fr"));
+        shop.setSupportedLocales(Set.of("en", "ar", "fr"));
         shop.setDefaultLocale("en");
         admin.realms().create(shop);
         realm = admin.realm(REALM);
@@ -293,7 +294,7 @@ class KeycloakLoginIT {
     }
 
     @Test
-    void locksOutSomebodyWhoKeepsGuessing() {
+    void locksOutSomebodyWhoKeepsGuessing() throws InterruptedException {
         RealmRepresentation settings = realm.toRepresentation();
         settings.setBruteForceProtected(true);
         settings.setFailureFactor(2);
@@ -305,12 +306,25 @@ class KeycloakLoginIT {
             signIn(browser, "en");
             browser.submit("code", "111111");
             browser.submit("code", "111111");
+            waitUntilLocked();
             assertShows(browser.submit("code", StubArabyBot.RIGHT_CODE), "This code is not right");
             assertFalse(browser.address().toString().startsWith(APP), "the right code does not open a locked account");
         } finally {
             settings.setBruteForceProtected(false);
             realm.update(settings);
         }
+    }
+
+    /** Keycloak counts failures in the background, a moment after the answer. */
+    private void waitUntilLocked() throws InterruptedException {
+        String id = realm.users().searchByUsername(user, true).get(0).getId();
+        for (int i = 0; i < 100; i++) {
+            if (Boolean.TRUE.equals(realm.attackDetection().bruteForceUserStatus(id).get("disabled"))) {
+                return;
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("Keycloak never locked the account");
     }
 
     @ParameterizedTest
