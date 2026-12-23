@@ -1,8 +1,6 @@
 package com.arabybot.keycloak;
 
 import java.io.IOException;
-import java.net.CookieManager;
-import java.net.CookiePolicy;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -11,7 +9,10 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Map;
 import java.util.StringJoiner;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,15 +22,17 @@ final class Browser {
     private static final Pattern FORM_ACTION = Pattern.compile("<form[^>]*\\saction=\"([^\"]+)\"");
 
     private final HttpClient http = HttpClient.newBuilder()
-            .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
+
+    /** Every cookie comes from the one server and is for the one realm, so a name is enough to tell them apart. */
+    private final Map<String, String> cookies = new TreeMap<>();
 
     private String page = "";
     private URI address;
 
     String open(String url) {
-        return go(HttpRequest.newBuilder(URI.create(url)).GET().build());
+        return go(HttpRequest.newBuilder(URI.create(url)).GET());
     }
 
     String reload() {
@@ -48,8 +51,7 @@ final class Browser {
         }
         return go(HttpRequest.newBuilder(URI.create(form.group(1).replace("&amp;", "&")))
                 .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(BodyPublishers.ofString(body.toString()))
-                .build());
+                .POST(BodyPublishers.ofString(body.toString())));
     }
 
     /** The address the login ended on, once it has left Keycloak. */
@@ -57,9 +59,16 @@ final class Browser {
         return address;
     }
 
-    private String go(HttpRequest request) {
+    private String go(HttpRequest.Builder unsent) {
+        if (!cookies.isEmpty()) {
+            StringJoiner all = new StringJoiner("; ");
+            cookies.forEach((name, value) -> all.add(name + "=" + value));
+            unsent.header("Cookie", all.toString());
+        }
+        HttpRequest request = unsent.build();
         try {
             HttpResponse<String> response = http.send(request, BodyHandlers.ofString());
+            response.headers().allValues("Set-Cookie").forEach(this::keep);
             address = request.uri();
             String next = response.headers().firstValue("Location").orElse(null);
             if (next == null) {
@@ -71,12 +80,23 @@ final class Browser {
                 page = "";
                 return page;
             }
-            return go(HttpRequest.newBuilder(address).GET().build());
+            return go(HttpRequest.newBuilder(address).GET());
         } catch (IOException e) {
             throw new AssertionError(e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new AssertionError(e);
+        }
+    }
+
+    private void keep(String cookie) {
+        String pair = cookie.split(";", 2)[0];
+        String name = pair.substring(0, pair.indexOf('='));
+        String value = pair.substring(pair.indexOf('=') + 1);
+        if (value.isEmpty() || cookie.toLowerCase(Locale.ROOT).contains("max-age=0")) {
+            cookies.remove(name);
+        } else {
+            cookies.put(name, value);
         }
     }
 

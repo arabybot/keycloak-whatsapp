@@ -144,6 +144,6 @@ class WhatsAppAuthenticator implements Authenticator, CredentialValidator<WhatsA
 
     @Override
     public void close() {
-        // one instance serves every login
+        // holds nothing open
     }
 }

@@ -27,7 +27,7 @@ jobs:
         run: mvn --batch-mode --no-transfer-progress verify -Dkeycloak.image.tag=${{ matrix.keycloak }}
       - name: Show what the server said
         if: failure()
-        run: head -c 60000 target/failsafe-reports/*.txt || true
+        run: cat target/failsafe-reports/*.txt | grep -vE 'script|<link|^$' | head -c 60000 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

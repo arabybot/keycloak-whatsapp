@@ -30,7 +30,6 @@ public class WhatsAppAuthenticatorFactory implements AuthenticatorFactory {
         Requirement.REQUIRED, Requirement.ALTERNATIVE, Requirement.DISABLED
     };
 
-    private final WhatsAppAuthenticator authenticator = new WhatsAppAuthenticator(this);
     private String baseUrl = OtpApi.DEFAULT_BASE_URL;
 
     /** The API with this realm's keys, or empty when nobody has filled them in yet. */
@@ -138,7 +137,7 @@ public class WhatsAppAuthenticatorFactory implements AuthenticatorFactory {
 
     @Override
     public Authenticator create(KeycloakSession session) {
-        return authenticator;
+        return new WhatsAppAuthenticator(this);
     }
 
     @Override

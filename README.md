@@ -10,7 +10,7 @@ The codes are made, sent and checked by [ArabyBot](https://arabybot.com) over th
 ## What you need
 
 - Keycloak 26.2 or newer. Every change is tested by logging in through 26.2, 26.4, 26.6 and 26.8.
-- An ArabyBot account whose plan includes WhatsApp OTP, and an OTP app in it. The app gives you a public key (`ab_otp_…`) and a secret (`sk_otp_…`). WhatsApp bills each code at its authentication rate for the user's country.
+- An ArabyBot account whose plan includes WhatsApp OTP, and an OTP app in it. The app gives you a public key (`ab_otp_…`) and a secret (`sk_otp_…`). A code costs Meta's authentication rate for the user's country when it goes out from your own number, or a flat price from your wallet on the shared one.
 
 ## Install
 
