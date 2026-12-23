@@ -18,9 +18,11 @@
                    aria-invalid="${failed?c}"/>
             <#if wrapped></span></#if>
             <#if failed>
-                <span id="input-error-${name}" class="${properties.kcInputErrorMessageClass!}" aria-live="polite">
-                    ${kcSanitize(messagesPerField.get(name))?no_esc}
-                </span>
+                <div class="${properties.kcInputHelperTextItemClass!} ${properties.kcError!}">
+                    <span id="input-error-${name}" class="${properties.kcInputErrorMessageClass!}" aria-live="polite">
+                        ${kcSanitize(messagesPerField.get(name))?no_esc}
+                    </span>
+                </div>
             </#if>
             <#if hint?has_content><small id="${name}-hint">${hint}</small></#if>
         </div>
