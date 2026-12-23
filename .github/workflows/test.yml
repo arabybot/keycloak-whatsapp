@@ -1,0 +1,57 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        keycloak: ["26.2", "26.4", "26.6", "26.8"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build, then log in through Keycloak ${{ matrix.keycloak }}
+        run: mvn --batch-mode --no-transfer-progress verify -Dkeycloak.image.tag=${{ matrix.keycloak }}
+      - name: Show what the server said
+        if: failure()
+        run: head -c 60000 target/failsafe-reports/*.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pages-${{ matrix.keycloak }}
+          path: target/pages/
+
+  release:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress package
+      - name: Publish the jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd target
+          sha256sum keycloak-whatsapp-otp-*.jar > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" keycloak-whatsapp-otp-*.jar SHA256SUMS --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file ../RELEASE_NOTES.md
