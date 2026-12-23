@@ -5,6 +5,8 @@
 
 A second login step for [Keycloak](https://www.keycloak.org): after the password, the user gets a one-time code on WhatsApp and types it in. The first time, Keycloak asks for the number and saves it only after a code sent there comes back.
 
+![The step on Keycloak's login page: the number, and the code page in Arabic](docs/login-pages.png)
+
 The codes are made, sent and checked by [ArabyBot](https://arabybot.com) over the official WhatsApp Business API, from your own number or from ArabyBot's shared sender. [The integration's page](https://arabybot.com/integrations/keycloak?lang=en) walks through the set-up in English, Arabic and French.
 
 ## What you need
