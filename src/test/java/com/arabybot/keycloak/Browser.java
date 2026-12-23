@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 final class Browser {
 
     private static final Pattern FORM_ACTION = Pattern.compile("<form[^>]*\\saction=\"([^\"]+)\"");
+    private static final Pattern ADDRESS_BAR = Pattern.compile("history\\.replaceState\\([^;]*\"(http[^\"]+)\"\\)");
 
     private final HttpClient http = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
@@ -35,9 +36,13 @@ final class Browser {
         return go(HttpRequest.newBuilder(URI.create(url)).GET());
     }
 
-    /** Keycloak's pages take the one-time session_code out of the address, so a real reload does not send it. */
+    /** Opens what the page put in the address bar, which is what a real browser loads again. */
     String reload() {
-        return open(address.toString().replaceAll("session_code=[^&]*&?", ""));
+        Matcher shown = ADDRESS_BAR.matcher(page);
+        if (!shown.find()) {
+            throw new AssertionError("This page does not set its address:\n" + page);
+        }
+        return open(shown.group(1));
     }
 
     /** Sends the form on the page with these names and values, in pairs. */

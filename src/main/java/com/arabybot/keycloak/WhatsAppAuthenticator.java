@@ -6,7 +6,6 @@ import jakarta.ws.rs.core.Response;
 import java.util.List;
 import java.util.Optional;
 import org.keycloak.authentication.AuthenticationFlowContext;
-import org.keycloak.authentication.AuthenticationFlowError;
 import org.keycloak.authentication.Authenticator;
 import org.keycloak.authentication.CredentialValidator;
 import org.keycloak.authentication.RequiredActionFactory;
@@ -36,7 +35,7 @@ class WhatsAppAuthenticator implements Authenticator, CredentialValidator<WhatsA
         Optional<String> phone = phone(context);
         if (phone.isEmpty()) {
             context.attempted();
-        } else if (pending.isWaiting() || isLocked(context)) {
+        } else if (pending.isWaiting() || LockOut.isLocked(context)) {
             context.challenge(page(context, phone.get(), pending, null));
         } else {
             send(context, phone.get(), pending);
@@ -50,7 +49,7 @@ class WhatsAppAuthenticator implements Authenticator, CredentialValidator<WhatsA
         Optional<String> phone = phone(context);
         if (phone.isEmpty()) {
             context.attempted();
-        } else if (isLocked(context)) {
+        } else if (LockOut.isLocked(context)) {
             context.getEvent().user(context.getUser()).error(Errors.USER_TEMPORARILY_DISABLED);
             context.forceChallenge(page(context, phone.get(), pending,
                     new FormMessage(CodePage.CODE, "arabybotWrongCode")));
@@ -74,14 +73,14 @@ class WhatsAppAuthenticator implements Authenticator, CredentialValidator<WhatsA
                 .orElseGet(() -> Answer.failed("no_keys"));
         if (answer.ok()) {
             pending.forget();
-            context.success();
+            LockOut.success(context);
             return;
         }
         FormMessage error = CodePage.error(answer, context.getRealm());
         if (CodePage.isWrongCode(answer)) {
             context.getEvent().user(context.getUser()).error(Errors.INVALID_USER_CREDENTIALS);
-            context.failureChallenge(AuthenticationFlowError.INVALID_CREDENTIALS,
-                    page(context, phone, pending, error));
+            LockOut.countWrongCode(context);
+            context.forceChallenge(page(context, phone, pending, error));
         } else {
             context.challenge(page(context, phone, pending, error));
         }
@@ -97,14 +96,6 @@ class WhatsAppAuthenticator implements Authenticator, CredentialValidator<WhatsA
                         .getDefaultCredential(context.getSession(), context.getRealm(), context.getUser()))
                 .map(WhatsAppCredentialModel::getPhone)
                 .filter(phone -> !phone.isEmpty());
-    }
-
-    private static boolean isLocked(AuthenticationFlowContext context) {
-        return context.getRealm().isBruteForceProtected()
-                && (context.getProtector().isTemporarilyDisabled(context.getSession(), context.getRealm(),
-                                context.getUser())
-                        || context.getProtector().isPermanentlyLockedOut(context.getSession(), context.getRealm(),
-                                context.getUser()));
     }
 
     /** The message goes out in the language the login pages are shown in. */
