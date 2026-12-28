@@ -1,0 +1,17 @@
+#!/bin/bash
+# Puts the WhatsApp step into the Keycloak container of the Keycloak app on UCS.
+# The App Center makes a new container when the app is updated or its settings change, and what was copied into the old
+# one is gone. In local/hooks/post-upgrade.d this script runs by itself after every update. After
+# "univention-app configure keycloak" run it by hand. When the file is already in the container it changes nothing.
+set -e
+jar=/var/lib/univention-appcenter/apps/keycloak/local/keycloak-whatsapp-otp.jar
+inside=/opt/keycloak/providers/keycloak-whatsapp-otp.jar
+
+if docker exec keycloak cat "$inside" 2>/dev/null | cmp -s - "$jar"; then
+	echo "The WhatsApp step is already in the container."
+	exit 0
+fi
+chmod 644 "$jar"
+docker cp "$jar" "keycloak:$inside"
+docker restart keycloak
+echo "The WhatsApp step is in the container. Keycloak starts again and needs about a minute."

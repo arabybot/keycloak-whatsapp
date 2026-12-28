@@ -46,6 +46,6 @@ final class PhoneNumber {
 
     /** What a login page may show: the last four digits. */
     static String masked(String phone) {
-        return "•••• " + phone.substring(Math.max(0, phone.length() - 4));
+        return "••••\u00a0" + phone.substring(Math.max(0, phone.length() - 4));
     }
 }

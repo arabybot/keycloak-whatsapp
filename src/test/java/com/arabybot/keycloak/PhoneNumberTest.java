@@ -39,6 +39,6 @@ class PhoneNumberTest {
 
     @Test
     void showsOnlyTheEnd() {
-        assertEquals("•••• 4567", PhoneNumber.masked("201001234567"));
+        assertEquals("••••\u00a04567", PhoneNumber.masked("201001234567"));
     }
 }

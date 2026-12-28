@@ -6,7 +6,7 @@
 
   <groupId>com.arabybot</groupId>
   <artifactId>keycloak-whatsapp-otp</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <packaging>jar</packaging>
 
   <name>WhatsApp codes for Keycloak</name>
@@ -25,6 +25,8 @@
     <!-- Built against the oldest supported release; the tests run it inside newer ones too. -->
     <keycloak.version>26.2.5</keycloak.version>
     <keycloak.image.tag>26.8</keycloak.image.tag>
+    <!-- Set to the image of the Keycloak in Univention Nubus to run NubusLoginIT as well. -->
+    <nubus.image></nubus.image>
   </properties>
 
   <dependencies>
@@ -99,6 +101,7 @@
         <configuration>
           <systemPropertyVariables>
             <keycloak.image>quay.io/keycloak/keycloak:${keycloak.image.tag}</keycloak.image>
+            <nubus.image>${nubus.image}</nubus.image>
             <extension.jar>${project.build.directory}/${project.build.finalName}.jar</extension.jar>
           </systemPropertyVariables>
         </configuration>

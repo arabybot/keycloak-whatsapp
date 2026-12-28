@@ -16,13 +16,13 @@ The codes are made, sent and checked by [ArabyBot](https://arabybot.com) over th
 
 ## Install
 
-Download `keycloak-whatsapp-otp-1.0.0.jar` from [the latest release](https://github.com/arabybot/keycloak-whatsapp/releases/latest), put it in Keycloak's `providers` folder, and restart. If you run an optimized build, run `kc.sh build` first.
+Download `keycloak-whatsapp-otp-1.1.0.jar` from [the latest release](https://github.com/arabybot/keycloak-whatsapp/releases/latest), put it in Keycloak's `providers` folder, and restart. If you run an optimized build, run `kc.sh build` first.
 
 In a container:
 
 ```dockerfile
 FROM quay.io/keycloak/keycloak:26.8 AS build
-ADD --chown=keycloak:keycloak https://github.com/arabybot/keycloak-whatsapp/releases/download/v1.0.0/keycloak-whatsapp-otp-1.0.0.jar /opt/keycloak/providers/
+ADD --chown=keycloak:keycloak https://github.com/arabybot/keycloak-whatsapp/releases/download/v1.1.0/keycloak-whatsapp-otp-1.1.0.jar /opt/keycloak/providers/
 RUN /opt/keycloak/bin/kc.sh build
 
 FROM quay.io/keycloak/keycloak:26.8
@@ -41,7 +41,13 @@ In the admin console, inside your realm:
 
 Sign in with a test user before you bind the flow in a realm people are using.
 
+Once the flow is bound, the file has to stay in place: without it, Keycloak refuses every sign-in to the realm, not only the ones that need a code. Before you remove the add-on, bind the *browser* flow again.
+
 To let each user choose between WhatsApp and an authenticator app, put the step inside the *Conditional 2FA* sub-flow next to *OTP Form*, and set both to **Alternative**.
+
+## Univention Nubus and UCS
+
+The Keycloak app of [Univention Nubus](https://www.univention.com/products/nubus/) on UCS takes the same file. Its container is made anew with every update, so [a small script](nubus/arabybot-whatsapp-otp) puts the file back. The guide is in [German](https://arabybot.com/univention/) and [English](https://arabybot.com/univention/en/).
 
 ## What happens to a code
 
@@ -71,7 +77,7 @@ Look for `ArabyBot did not send or check a WhatsApp code` in Keycloak's log. The
 
 ## Your own look and words
 
-The pages use your login theme. To change a sentence, put its key from [the message files](src/main/resources/theme-resources/messages) in your theme or under **Realm settings → Localization**. The pages come in English, Arabic and French, and the WhatsApp message goes out in the language of the page.
+The pages use your login theme. To change a sentence, put its key from [the message files](src/main/resources/theme-resources/messages) in your theme or under **Realm settings → Localization**. The pages come in English, Arabic, French and German. The WhatsApp message goes out in the language of the page when that is English, Arabic or French, and otherwise in the language you chose in the OTP app.
 
 ## Build it yourself
 
@@ -80,6 +86,12 @@ mvn verify
 ```
 
 You need Java 17 or newer, and Docker for the tests that start Keycloak. They talk to a stand-in for ArabyBot, so they send nothing and need no key.
+
+To log in through the Keycloak of Univention Nubus as well, with users and a group from an LDAP directory:
+
+```sh
+mvn verify -Dnubus.image=artifacts.software-univention.de/nubus/images/keycloak:26.8.3-nubus1
+```
 
 ## Licence
 

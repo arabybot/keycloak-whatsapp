@@ -76,7 +76,7 @@ class KeycloakLoginIT {
         shop.setRealm(REALM);
         shop.setEnabled(true);
         shop.setInternationalizationEnabled(true);
-        shop.setSupportedLocales(Set.of("en", "ar", "fr"));
+        shop.setSupportedLocales(Set.of("en", "ar", "de", "fr"));
         shop.setDefaultLocale("en");
         admin.realms().create(shop);
         realm = admin.realm(REALM);
@@ -174,7 +174,7 @@ class KeycloakLoginIT {
 
         String page = first.submit("phone", "0100 123 4567");
         assertShows(page, "Enter the code from WhatsApp");
-        assertShows(page, "•••• 4567");
+        assertShows(page, "••••\u00a04567");
         assertFalse(page.contains("201001234567"), "the page never shows the whole number");
         assertFalse(page.contains("request-"), "the page never shows the request id");
         assertEquals(List.of("201001234567"), arabyBot.sentTo);
@@ -328,13 +328,16 @@ class KeycloakLoginIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ar", "fr"})
+    @ValueSource(strings = {"ar", "de", "fr"})
     void speaksTheLanguageOfTheLogin(String language) {
         addNumber("+201001234567");
         String page = signIn(new Browser(), language);
-        assertShows(page, "ar".equals(language) ? "أدخل الرمز الذي وصلك على واتساب"
-                : "Saisissez le code reçu sur WhatsApp");
-        assertEquals(List.of(language), arabyBot.languages);
+        assertShows(page, switch (language) {
+            case "ar" -> "أدخل الرمز الذي وصلك على واتساب";
+            case "de" -> "Code aus WhatsApp eingeben";
+            default -> "Saisissez le code reçu sur WhatsApp";
+        });
+        assertEquals(List.of("de".equals(language) ? "" : language), arabyBot.languages);
     }
 
     @ParameterizedTest

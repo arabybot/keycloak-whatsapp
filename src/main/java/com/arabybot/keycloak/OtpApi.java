@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.HexFormat;
+import java.util.Set;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.apache.http.HttpEntity;
@@ -29,6 +30,9 @@ final class OtpApi {
     /** No answer, or an answer that is not the API's. */
     static final String UNREACHABLE = "unreachable";
 
+    /** The languages ArabyBot has its message in. In any other, the message goes out in the one chosen in the OTP app. */
+    private static final Set<String> LANGUAGES = Set.of("ar", "en", "fr");
+
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final RequestConfig LIMITS = RequestConfig.custom()
             .setConnectTimeout(5_000)
@@ -50,7 +54,11 @@ final class OtpApi {
     }
 
     Answer send(String phone, String language) {
-        return call("/wa_otp_api/send", JSON.createObjectNode().put("phone", phone).put("lang", language));
+        ObjectNode request = JSON.createObjectNode().put("phone", phone);
+        if (LANGUAGES.contains(language)) {
+            request.put("lang", language);
+        }
+        return call("/wa_otp_api/send", request);
     }
 
     Answer verify(String requestId, String code) {
@@ -63,7 +71,7 @@ final class OtpApi {
             HttpPost request = new HttpPost(baseUrl + path);
             request.setConfig(LIMITS);
             request.setHeader("Accept", "application/json");
-            request.setHeader("User-Agent", "arabybot-keycloak/1.0.0");
+            request.setHeader("User-Agent", "arabybot-keycloak/1.1.0");
             request.setHeader("X-Public-Key", publicKey);
             if (secret != null && !secret.isBlank()) {
                 request.setHeader("X-Signature", "sha256=" + sign(body, secret));

@@ -98,7 +98,7 @@ class WhatsAppAuthenticator implements Authenticator, CredentialValidator<WhatsA
                 .filter(phone -> !phone.isEmpty());
     }
 
-    /** The message goes out in the language the login pages are shown in. */
+    /** The language the login pages are shown in. */
     static String language(KeycloakSession session, UserModel user) {
         return session.getContext().resolveLocale(user).getLanguage();
     }
